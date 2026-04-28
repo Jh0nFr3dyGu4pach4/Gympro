@@ -4,32 +4,55 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GymPro — Reportes</title>
   <link rel="stylesheet" href="css/styles.css">
+  <style>
+    @media print {
+      .topbar, .sidebar, nav, .page-header-right, #toast-container { display:none !important; }
+      .app-layout { display:block; }
+      .main-content { padding:0; }
+      .card { break-inside:avoid; border:1px solid #ccc; margin-bottom:1rem; }
+    }
+  </style>
 </head>
 <body>
 <div class="app-layout">
+
+  <!-- TOPBAR -->
   <div class="topbar">
     <a href="panel.html" class="topbar-brand"><div class="logo-sm">💪</div><span>GYMPRO</span></a>
     <div class="topbar-right">
       <span id="role-indicator" style="font-size:0.75rem;font-weight:600;padding:0.3rem 0.75rem;background:var(--bg-3);border:1px solid var(--border);border-radius:100px"></span>
       <button class="theme-toggle-btn" title="Cambiar tema" style="background:var(--bg-2);border:1px solid var(--border-strong);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition)">☀️</button>
-      <div style="position:relative"><button class="notif-btn" id="notif-btn">🔔<span class="badge-count" id="notif-count" style="display:none">0</span></button><div class="notif-dropdown" id="notif-dropdown"><div class="notif-header"><h4>Notificaciones</h4></div><div id="notif-list"></div></div></div>
+      <div style="position:relative">
+        <button class="notif-btn" id="notif-btn">🔔<span class="badge-count" id="notif-count" style="display:none">0</span></button>
+        <div class="notif-dropdown" id="notif-dropdown">
+          <div class="notif-header"><h4>Notificaciones</h4><button class="btn btn-sm btn-secondary" onclick="GymAPI.Notifications.markAllRead();document.querySelectorAll('.notif-item').forEach(n=>n.classList.remove('unread'));updateNotifBadge();">Todo leído</button></div>
+          <div id="notif-list"></div>
+        </div>
+      </div>
       <div class="topbar-user"><div class="avatar" id="user-avatar">?</div><span id="user-name">Usuario</span></div>
       <button class="btn btn-sm btn-secondary" id="btn-logout">Salir</button>
     </div>
   </div>
+
+  <!-- SIDEBAR -->
   <div id="sidebar-container"></div>
+
+  <!-- CONTENIDO -->
   <main class="main-content">
     <div class="page-header">
       <div class="page-header-left"><h2>REPORTES</h2><p>Análisis y estadísticas del gimnasio</p></div>
       <div class="page-header-right">
-        <button class="btn btn-secondary" onclick="printReport()">🖨️ Imprimir</button>
-        <button class="btn btn-primary" onclick="exportCSV()">⬇️ Exportar CSV</button>
+        <button class="btn btn-secondary" id="btn-print">🖨️ Imprimir</button>
+        <button class="btn btn-primary" id="btn-csv">⬇️ Exportar CSV</button>
       </div>
     </div>
 
     <!-- Resumen ejecutivo -->
     <div class="card" style="margin-bottom:1.25rem">
-      <div class="card-header"><h3>📊 Resumen Ejecutivo</h3><span class="text-muted text-sm" id="report-date"></span></div>
+      <div class="card-header">
+        <h3>📊 Resumen Ejecutivo</h3>
+        <span class="text-muted text-sm" id="report-date"></span>
+      </div>
       <div class="card-body">
         <div class="stats-grid" style="grid-template-columns:repeat(6,1fr)">
           <div style="text-align:center"><div class="stat-label">Total miembros</div><div class="stat-value" id="r-total">—</div></div>
@@ -42,25 +65,37 @@
       </div>
     </div>
 
+    <!-- Vencidos / Por vencer -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
-      <!-- Miembros vencidos -->
       <div class="card">
-        <div class="card-header"><h3>❌ Miembros Vencidos</h3><span class="badge badge-expired" id="expired-count">0</span></div>
+        <div class="card-header">
+          <h3>❌ Miembros Vencidos</h3>
+          <span class="badge badge-expired" id="expired-count">0</span>
+        </div>
         <div class="card-body" style="padding:0">
-          <div class="table-wrapper" style="max-height:300px;overflow-y:auto">
-            <table><thead><tr><th>Miembro</th><th>Plan</th><th>Venció</th></tr></thead>
-            <tbody id="expired-tbody"></tbody></table>
+          <div class="table-wrapper" style="max-height:280px;overflow-y:auto">
+            <table>
+              <thead><tr><th>Miembro</th><th>Plan</th><th>Venció</th></tr></thead>
+              <tbody id="expired-tbody">
+                <tr><td colspan="3"><div class="loading"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
-
-      <!-- Próximos a vencer -->
       <div class="card">
-        <div class="card-header"><h3>⏱ Próximos a Vencer (7 días)</h3><span class="badge badge-pending" id="expiring-count">0</span></div>
+        <div class="card-header">
+          <h3>⏱ Próximos a Vencer (7 días)</h3>
+          <span class="badge badge-pending" id="expiring-count">0</span>
+        </div>
         <div class="card-body" style="padding:0">
-          <div class="table-wrapper" style="max-height:300px;overflow-y:auto">
-            <table><thead><tr><th>Miembro</th><th>Plan</th><th>Vence</th><th>Días</th></tr></thead>
-            <tbody id="expiring-tbody"></tbody></table>
+          <div class="table-wrapper" style="max-height:280px;overflow-y:auto">
+            <table>
+              <thead><tr><th>Miembro</th><th>Plan</th><th>Vence</th><th>Días</th></tr></thead>
+              <tbody id="expiring-tbody">
+                <tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -70,29 +105,39 @@
     <div class="card" style="margin-bottom:1.25rem">
       <div class="card-header"><h3>💳 Ingresos por Método de Pago</h3></div>
       <div class="card-body">
-        <div id="method-bars" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem"></div>
+        <div id="method-bars" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
       </div>
     </div>
 
-    <!-- Top asistentes del mes -->
+    <!-- Top asistentes -->
     <div class="card" style="margin-bottom:1.25rem">
       <div class="card-header"><h3>🏆 Top Asistentes del Mes</h3></div>
       <div class="card-body" style="padding:0">
-        <div class="table-wrapper"><table>
-          <thead><tr><th>#</th><th>Miembro</th><th>Plan</th><th>Asistencias</th><th>Membresía</th></tr></thead>
-          <tbody id="top-attend-tbody"></tbody>
-        </table></div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>#</th><th>Miembro</th><th>Plan</th><th>Asistencias</th><th>Membresía</th></tr></thead>
+            <tbody id="top-attend-tbody">
+              <tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <!-- Todos los miembros -->
+    <!-- Directorio completo -->
     <div class="card">
       <div class="card-header"><h3>👥 Directorio de Miembros</h3></div>
       <div class="card-body" style="padding:0">
         <div class="table-wrapper">
-          <table id="full-members-table">
-            <thead><tr><th>#</th><th>Nombre</th><th>Documento</th><th>Email</th><th>Plan</th><th>Inicio</th><th>Vencimiento</th><th>Estado</th><th>Pagos</th></tr></thead>
-            <tbody id="full-tbody"></tbody>
+          <table>
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Documento</th><th>Email</th><th>Plan</th><th>Inicio</th><th>Vencimiento</th><th>Estado</th><th>Pagos</th></tr>
+            </thead>
+            <tbody id="full-tbody">
+              <tr><td colspan="9"><div class="loading"><div class="spinner"></div></div></td></tr>
+            </tbody>
           </table>
         </div>
       </div>
@@ -105,130 +150,212 @@
 <script src="js/utils.js"></script>
 <script src="js/layout.js"></script>
 <script>
-let reportData = {};
+// Variables globales para el CSV
+var reportData = { allMembers: [], allPlans: [], allPayments: [] };
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function() {
+  // Sidebar
   document.getElementById('sidebar-container').innerHTML = Layout.sidebar('modulo5.html');
-  document.getElementById('btn-logout-nav')?.addEventListener('click', () => { GymAPI.Auth.logout(); window.location.href = 'login.html'; });
-  document.getElementById('report-date').textContent = new Date().toLocaleDateString('es-CO', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  // Fecha del reporte
+  document.getElementById('report-date').textContent = new Date().toLocaleDateString('es-CO', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  // Botones con addEventListener (nunca fallan)
+  document.getElementById('btn-print').addEventListener('click', function() { window.print(); });
+  document.getElementById('btn-csv').addEventListener('click', exportCSV);
+
   loadReport();
 });
 
 function loadReport() {
-  const dash = GymAPI.Reports.dashboard().data;
-  const allPlans = GymAPI.Plans.getAll().data;
-  const allMembers = GymAPI.Members.getAll().data;
-  const allPayments = GymAPI.Payments.getAll().data;
+  var dash        = GymAPI.Reports.dashboard().data;
+  var allPlans    = GymAPI.Plans.getAll().data;
+  var allMembers  = GymAPI.Members.getAll().data;
+  var allPayments = GymAPI.Payments.getAll().data;
 
-  reportData = { allMembers, allPlans, allPayments };
+  // Guardar para CSV
+  reportData = { allMembers: allMembers, allPlans: allPlans, allPayments: allPayments };
 
-  // Resumen
-  document.getElementById('r-total').textContent = dash.memberStats.total;
-  document.getElementById('r-active').textContent = dash.memberStats.active;
+  // ── Resumen ─────────────────────────────────────────────
+  document.getElementById('r-total').textContent   = dash.memberStats.total;
+  document.getElementById('r-active').textContent  = dash.memberStats.active;
   document.getElementById('r-revenue').textContent = Format.currency(dash.paymentStats.total);
-  document.getElementById('r-month').textContent = Format.currency(dash.paymentStats.thisMonth);
-  document.getElementById('r-pays').textContent = dash.paymentStats.count;
-  document.getElementById('r-attend').textContent = dash.attendanceStats?.thisMonth || 0;
+  document.getElementById('r-month').textContent   = Format.currency(dash.paymentStats.thisMonth);
+  document.getElementById('r-pays').textContent    = dash.paymentStats.count;
 
-  // Vencidos
-  const expired = GymAPI.Reports.expiredMembers().data;
+  // Asistencias del mes (con fallback seguro)
+  var attendThisMonth = 0;
+  try {
+    var attRes = GymAPI.Members.getAttendanceStats();
+    if (attRes && attRes.data && attRes.data.thisMonth) {
+      attendThisMonth = attRes.data.thisMonth;
+    }
+  } catch(e) {
+    // getAttendanceStats puede no existir en todas las versiones
+    var allAttend = GymAPI.Members.getAttendance(null, 500).data;
+    var thisMonthKey = new Date().toISOString().slice(0, 7);
+    attendThisMonth = allAttend.filter(function(a) {
+      return a.date && a.date.startsWith(thisMonthKey);
+    }).length;
+  }
+  document.getElementById('r-attend').textContent = attendThisMonth;
+
+  // ── Vencidos ─────────────────────────────────────────────
+  var expired = GymAPI.Reports.expiredMembers().data;
   document.getElementById('expired-count').textContent = expired.length;
-  document.getElementById('expired-tbody').innerHTML = expired.length
-    ? expired.map(m => {
-        const plan = allPlans.find(p=>p.id===m.planId);
-        return `<tr><td><div class="member-info"><div class="member-avatar">${Format.initials(m.name)}</div><div class="member-name">${m.name}</div></div></td><td>${plan?plan.name:'—'}</td><td class="text-red">${Format.date(m.endDate)}</td></tr>`;
-      }).join('')
-    : '<tr><td colspan="3"><div class="empty-state" style="padding:1.5rem"><p>Sin miembros vencidos</p></div></td></tr>';
-
-  // Por vencer en 7 días
-  const today = new Date();
-  const expiringIn7 = allMembers.filter(m => {
-    const diff = (new Date(m.endDate) - today) / (1000 * 60 * 60 * 24);
-    return diff >= 0 && diff <= 7 && m.status !== 'expired';
-  });
-  document.getElementById('expiring-count').textContent = expiringIn7.length;
-  document.getElementById('expiring-tbody').innerHTML = expiringIn7.length
-    ? expiringIn7.map(m => {
-        const plan = allPlans.find(p=>p.id===m.planId);
-        const days = Math.ceil((new Date(m.endDate)-today)/(1000*60*60*24));
-        return `<tr><td><div class="member-info"><div class="member-avatar">${Format.initials(m.name)}</div><div class="member-name">${m.name}</div></div></td><td>${plan?plan.name:'—'}</td><td>${Format.date(m.endDate)}</td><td><span class="badge badge-pending">${days}d</span></td></tr>`;
-      }).join('')
-    : '<tr><td colspan="4"><div class="empty-state" style="padding:1.5rem"><p>Ninguno por vencer</p></div></td></tr>';
-
-  // Por método de pago
-  const byMethod = dash.paymentStats.byMethod || {};
-  const totalRev = dash.paymentStats.total || 1;
-  const methodIcons = { efectivo:'💵', tarjeta:'💳', transferencia:'🏦', nequi:'📱', daviplata:'📱' };
-  // Top asistentes del mes
-  const attStats = GymAPI.Members.getAttendanceStats().data;
-  const topMap   = attStats.byMember || {};
-  const topArr   = Object.entries(topMap).map(([mid, cnt]) => {
-    const mem = allMembers.find(m=>m.id===mid);
-    return { member: mem, count: cnt };
-  }).filter(x=>x.member).sort((a,b)=>b.count-a.count).slice(0,5);
-  const topTbody = document.getElementById('top-attend-tbody');
-  if (!topArr.length) {
-    topTbody.innerHTML = '<tr><td colspan="5"><div class="empty-state" style="padding:1.5rem"><p>Sin asistencias registradas este mes</p></div></td></tr>';
+  if (!expired.length) {
+    document.getElementById('expired-tbody').innerHTML =
+      '<tr><td colspan="3"><div class="empty-state" style="padding:1.5rem"><p>Sin miembros vencidos ✅</p></div></td></tr>';
   } else {
-    topTbody.innerHTML = topArr.map((item, i) => {
-      const plan = allPlans.find(p=>p.id===item.member.planId);
-      const medals = ['🥇','🥈','🥉'];
-      return `<tr>
-        <td>${medals[i]||`${i+1}`}</td>
-        <td><div class="member-info"><div class="member-avatar">${Format.initials(item.member.name)}</div><div class="member-name">${item.member.name}</div></div></td>
-        <td>${plan?`<span class="badge badge-info">${plan.name}</span>`:'—'}</td>
-        <td><strong style="color:var(--accent)">${item.count}</strong> visitas</td>
-        <td>${Format.statusBadge(item.member.status)}</td>
-      </tr>`;
+    document.getElementById('expired-tbody').innerHTML = expired.map(function(m) {
+      var plan = allPlans.find(function(p) { return p.id === m.planId; });
+      return '<tr>' +
+        '<td><div class="member-info">' +
+          '<div class="member-avatar">' + Format.initials(m.name) + '</div>' +
+          '<div class="member-name">' + m.name + '</div>' +
+        '</div></td>' +
+        '<td>' + (plan ? plan.name : '—') + '</td>' +
+        '<td class="text-red">' + Format.date(m.endDate) + '</td>' +
+        '</tr>';
     }).join('');
   }
 
-  document.getElementById('method-bars').innerHTML = Object.entries(byMethod).map(([m, v]) => \`
-    <div style="text-align:center;padding:1rem;background:var(--bg-3);border-radius:var(--radius);border:1px solid var(--border)">
-      <div style="font-size:1.5rem">${methodIcons[m]||'💰'}</div>
-      <div style="font-weight:700;margin:0.5rem 0;font-size:0.9rem;text-transform:capitalize">${m}</div>
-      <div class="text-green font-mono">${Format.currency(v)}</div>
-      <div class="text-muted text-xs">${Math.round((v/totalRev)*100)}% del total</div>
-    </div>
-  `).join('') || '<p class="text-muted">Sin datos de pagos</p>';
-
-  // Tabla completa
-  document.getElementById('full-tbody').innerHTML = allMembers.map((m, i) => {
-    const plan = allPlans.find(p=>p.id===m.planId);
-    const pays = allPayments.filter(p=>p.memberId===m.id).length;
-    return `<tr>
-      <td class="text-muted font-mono">${i+1}</td>
-      <td><div class="member-info"><div class="member-avatar">${Format.initials(m.name)}</div><div class="member-name">${m.name}</div></div></td>
-      <td class="font-mono">${m.document}</td>
-      <td class="text-muted">${m.email}</td>
-      <td>${plan?`<span class="badge badge-info">${plan.name}</span>`:'—'}</td>
-      <td>${Format.date(m.startDate)}</td>
-      <td>${Format.date(m.endDate)}</td>
-      <td>${Format.statusBadge(m.status)}</td>
-      <td style="text-align:center">${pays}</td>
-    </tr>`;
-  }).join('');
-}
-
-function exportCSV() {
-  const { allMembers, allPlans, allPayments } = reportData;
-  const rows = [['#','Nombre','Documento','Email','Teléfono','Plan','Precio','Inicio','Vencimiento','Estado','N° Pagos']];
-  allMembers.forEach((m, i) => {
-    const plan = allPlans.find(p=>p.id===m.planId);
-    const pays = allPayments.filter(p=>p.memberId===m.id).length;
-    rows.push([i+1, m.name, m.document, m.email, m.phone||'', plan?plan.name:'', plan?plan.price:'', m.startDate, m.endDate, m.status, pays]);
+  // ── Por vencer en 7 días ──────────────────────────────────
+  var today = new Date();
+  var expiringIn7 = allMembers.filter(function(m) {
+    var diff = (new Date(m.endDate) - today) / (1000 * 60 * 60 * 24);
+    return diff >= 0 && diff <= 7;
   });
-  const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
-  const blob = new Blob(['\uFEFF'+csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `gympro_reporte_${new Date().toISOString().split('T')[0]}.csv`;
-  a.click();
-  Toast.success('Reporte exportado como CSV');
+  document.getElementById('expiring-count').textContent = expiringIn7.length;
+  if (!expiringIn7.length) {
+    document.getElementById('expiring-tbody').innerHTML =
+      '<tr><td colspan="4"><div class="empty-state" style="padding:1.5rem"><p>Ninguno por vencer en 7 días ✅</p></div></td></tr>';
+  } else {
+    document.getElementById('expiring-tbody').innerHTML = expiringIn7.map(function(m) {
+      var plan = allPlans.find(function(p) { return p.id === m.planId; });
+      var days = Math.ceil((new Date(m.endDate) - today) / (1000 * 60 * 60 * 24));
+      return '<tr>' +
+        '<td><div class="member-info">' +
+          '<div class="member-avatar">' + Format.initials(m.name) + '</div>' +
+          '<div class="member-name">' + m.name + '</div>' +
+        '</div></td>' +
+        '<td>' + (plan ? plan.name : '—') + '</td>' +
+        '<td>' + Format.date(m.endDate) + '</td>' +
+        '<td><span class="badge badge-pending">' + days + 'd</span></td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  // ── Métodos de pago ───────────────────────────────────────
+  var byMethod  = dash.paymentStats.byMethod || {};
+  var totalRev  = dash.paymentStats.total || 1;
+  var methodIcons = { efectivo: '💵', tarjeta: '💳', transferencia: '🏦', nequi: '📱', daviplata: '📱' };
+  var methodEntries = Object.keys(byMethod);
+  if (!methodEntries.length) {
+    document.getElementById('method-bars').innerHTML = '<p class="text-muted">Sin datos de pagos registrados.</p>';
+  } else {
+    document.getElementById('method-bars').innerHTML = methodEntries.map(function(m) {
+      var v   = byMethod[m];
+      var pct = Math.round((v / totalRev) * 100);
+      var icon = methodIcons[m] || '💰';
+      return '<div style="text-align:center;padding:1rem;background:var(--bg-3);border-radius:var(--radius);border:1px solid var(--border)">' +
+        '<div style="font-size:1.5rem">' + icon + '</div>' +
+        '<div style="font-weight:700;margin:0.5rem 0;font-size:0.9rem;text-transform:capitalize">' + m + '</div>' +
+        '<div class="text-green font-mono">' + Format.currency(v) + '</div>' +
+        '<div class="text-muted text-xs">' + pct + '% del total</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  // ── Top asistentes ────────────────────────────────────────
+  var topTbody = document.getElementById('top-attend-tbody');
+  try {
+    var attStats = GymAPI.Members.getAttendanceStats();
+    var topMap   = (attStats && attStats.data && attStats.data.byMember) ? attStats.data.byMember : {};
+    var topArr   = Object.keys(topMap).map(function(mid) {
+      return { member: allMembers.find(function(m) { return m.id === mid; }), count: topMap[mid] };
+    }).filter(function(x) { return x.member; }).sort(function(a, b) { return b.count - a.count; }).slice(0, 5);
+
+    if (!topArr.length) {
+      topTbody.innerHTML = '<tr><td colspan="5"><div class="empty-state" style="padding:1.5rem"><p>Sin asistencias registradas este mes</p></div></td></tr>';
+    } else {
+      var medals = ['🥇','🥈','🥉'];
+      topTbody.innerHTML = topArr.map(function(item, i) {
+        var plan = allPlans.find(function(p) { return p.id === item.member.planId; });
+        return '<tr>' +
+          '<td>' + (medals[i] || (i + 1)) + '</td>' +
+          '<td><div class="member-info"><div class="member-avatar">' + Format.initials(item.member.name) + '</div><div class="member-name">' + item.member.name + '</div></div></td>' +
+          '<td>' + (plan ? '<span class="badge badge-info">' + plan.name + '</span>' : '—') + '</td>' +
+          '<td><strong style="color:var(--accent)">' + item.count + '</strong> visitas</td>' +
+          '<td>' + Format.statusBadge(item.member.status) + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+  } catch(e) {
+    topTbody.innerHTML = '<tr><td colspan="5"><div class="empty-state" style="padding:1.5rem"><p>Sin asistencias registradas</p></div></td></tr>';
+  }
+
+  // ── Directorio completo ───────────────────────────────────
+  if (!allMembers.length) {
+    document.getElementById('full-tbody').innerHTML =
+      '<tr><td colspan="9"><div class="empty-state" style="padding:2rem"><div class="empty-icon">👥</div><p>Sin miembros registrados</p></div></td></tr>';
+  } else {
+    document.getElementById('full-tbody').innerHTML = allMembers.map(function(m, i) {
+      var plan = allPlans.find(function(p) { return p.id === m.planId; });
+      var pays = allPayments.filter(function(p) { return p.memberId === m.id; }).length;
+      return '<tr>' +
+        '<td class="text-muted font-mono">' + (i + 1) + '</td>' +
+        '<td><div class="member-info"><div class="member-avatar">' + Format.initials(m.name) + '</div><div class="member-name">' + m.name + '</div></div></td>' +
+        '<td class="font-mono">' + m.document + '</td>' +
+        '<td class="text-muted">' + m.email + '</td>' +
+        '<td>' + (plan ? '<span class="badge badge-info">' + plan.name + '</span>' : '—') + '</td>' +
+        '<td>' + Format.date(m.startDate) + '</td>' +
+        '<td>' + Format.date(m.endDate) + '</td>' +
+        '<td>' + Format.statusBadge(m.status) + '</td>' +
+        '<td style="text-align:center">' + pays + '</td>' +
+        '</tr>';
+    }).join('');
+  }
 }
 
-function printReport() {
-  window.print();
+// ── Exportar CSV ───────────────────────────────────────────
+function exportCSV() {
+  var allMembers  = reportData.allMembers;
+  var allPlans    = reportData.allPlans;
+  var allPayments = reportData.allPayments;
+
+  if (!allMembers.length) { Toast.warning('No hay datos para exportar'); return; }
+
+  var rows = [['#','Nombre','Documento','Email','Teléfono','Plan','Precio','Inicio','Vencimiento','Estado','N° Pagos']];
+  allMembers.forEach(function(m, i) {
+    var plan = allPlans.find(function(p) { return p.id === m.planId; });
+    var pays = allPayments.filter(function(p) { return p.memberId === m.id; }).length;
+    rows.push([
+      i + 1,
+      m.name,
+      m.document,
+      m.email,
+      m.phone || '',
+      plan ? plan.name  : '',
+      plan ? plan.price : '',
+      m.startDate,
+      m.endDate,
+      m.status,
+      pays
+    ]);
+  });
+
+  var csv  = rows.map(function(r) { return r.map(function(c) { return '"' + c + '"'; }).join(','); }).join('\n');
+  var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  var a    = document.createElement('a');
+  a.href   = URL.createObjectURL(blob);
+  a.download = 'gympro_reporte_' + new Date().toISOString().split('T')[0] + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  Toast.success('Reporte exportado como CSV');
 }
 </script>
 </body>
