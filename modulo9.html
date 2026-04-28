@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GymPro — Configuración</title><link rel="stylesheet" href="css/styles.css"></head>
+<body>
+<div class="app-layout">
+  <div class="topbar">
+    <a href="panel.html" class="topbar-brand"><div class="logo-sm">💪</div><span>GYMPRO</span></a>
+    <div class="topbar-right">
+      <span id="role-indicator" style="font-size:0.75rem;font-weight:600;padding:0.3rem 0.75rem;background:var(--bg-3);border:1px solid var(--border);border-radius:100px"></span>
+      <button class="theme-toggle-btn" style="background:var(--bg-2);border:1px solid var(--border-strong);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition)">☀️</button>
+      <div style="position:relative">
+        <button class="notif-btn" id="notif-btn">🔔<span class="badge-count" id="notif-count" style="display:none">0</span></button>
+        <div class="notif-dropdown" id="notif-dropdown"><div class="notif-header"><h4>Notificaciones</h4><button class="btn btn-sm btn-secondary" onclick="GymAPI.Notifications.markAllRead();document.querySelectorAll('.notif-item').forEach(n=>n.classList.remove('unread'));updateNotifBadge();">Todo leído</button></div><div id="notif-list"></div></div>
+      </div>
+      <div class="topbar-user"><div class="avatar" id="user-avatar">?</div><span id="user-name">Usuario</span></div>
+      <button class="btn btn-sm btn-secondary" id="btn-logout">Salir</button>
+    </div>
+  </div>
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left"><h2>CONFIGURACIÓN</h2><p>Ajustes del sistema y perfil de usuario</p></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start">
+
+      <!-- Perfil personal -->
+      <div class="card">
+        <div class="card-header"><h3>👤 Mi Perfil</h3></div>
+        <div class="card-body">
+          <!-- Avatar -->
+          <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)">
+            <div id="p-initials" style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:#000;flex-shrink:0">?</div>
+            <div>
+              <div id="p-username-display" class="font-mono" style="font-size:0.82rem;color:var(--text-3)">@usuario</div>
+              <div id="p-role-display" style="font-size:0.85rem;font-weight:600;color:var(--accent)">Rol</div>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Nombre</label><input type="text" id="p-name" class="form-control"></div>
+            <div class="form-group"><label class="form-label">Email</label><input type="email" id="p-email" class="form-control"></div>
+            <button class="btn btn-primary" onclick="saveProfile()">💾 Guardar perfil</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cambiar contraseña -->
+      <div class="card">
+        <div class="card-header"><h3>🔒 Cambiar Contraseña</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Contraseña actual</label><input type="password" id="p-old-pwd" class="form-control" placeholder="••••••••"></div>
+            <div class="form-group"><label class="form-label">Nueva contraseña</label><input type="password" id="p-new-pwd" class="form-control" placeholder="Mínimo 6 caracteres"></div>
+            <div class="form-group"><label class="form-label">Confirmar contraseña</label><input type="password" id="p-conf-pwd" class="form-control" placeholder="Repite la nueva contraseña"></div>
+            <div id="pwd-error" class="alert alert-danger hidden"></div>
+            <button class="btn btn-primary" onclick="changePassword()">🔑 Actualizar contraseña</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configuración del gimnasio (solo admin) -->
+      <div class="card" data-perm="admin">
+        <div class="card-header"><h3>🏢 Datos del Gimnasio</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Nombre del gimnasio</label><input type="text" id="cfg-gymName" class="form-control" placeholder="GymPro"></div>
+            <div class="form-group"><label class="form-label">Dirección</label><input type="text" id="cfg-address" class="form-control" placeholder="Calle 10 #5-30"></div>
+            <div class="form-group"><label class="form-label">Teléfono</label><input type="tel" id="cfg-phone" class="form-control"></div>
+            <div class="form-group"><label class="form-label">Email</label><input type="email" id="cfg-email" class="form-control"></div>
+            <div class="form-group"><label class="form-label">NIT</label><input type="text" id="cfg-nit" class="form-control" placeholder="900.123.456-7"></div>
+            <div class="form-group"><label class="form-label">Moneda</label>
+              <select id="cfg-currency" class="form-control">
+                <option value="COP">COP — Peso colombiano</option>
+                <option value="USD">USD — Dólar</option>
+                <option value="EUR">EUR — Euro</option>
+              </select></div>
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Guardar configuración</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alertas y logo (solo admin) -->
+      <div class="card" data-perm="admin">
+        <div class="card-header"><h3>⚙️ Ajustes del Sistema</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Días de alerta antes del vencimiento</label>
+              <input type="number" id="cfg-alertDays" class="form-control" min="1" max="30" value="5">
+              <div class="form-hint">Se enviarán alertas X días antes de que venza una membresía.</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Logo del gimnasio</label>
+              <input type="file" id="logo-input" accept="image/*" class="form-control" onchange="handleLogoUpload(this)">
+              <img id="logo-preview" style="display:none;margin-top:0.5rem;max-height:80px;border-radius:8px;border:1px solid var(--border)">
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Guardar ajustes</button>
+          </div>
+          <!-- Zona peligrosa -->
+          <div style="margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+            <p style="font-size:0.78rem;color:var(--red);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.75rem">⚠️ Zona Peligrosa</p>
+            <button class="btn btn-danger" onclick="clearData()">🗑 Borrar todos los datos</button>
+            <p class="form-hint" style="margin-top:0.5rem">Elimina todos los miembros, pagos y asistencia. No se puede deshacer.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+<div id="toast-container"></div>
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/modulo9.js"></script>
+</body></html>

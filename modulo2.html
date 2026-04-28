@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymPro — Planes</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app-layout">
+  <div class="topbar">
+    <a href="panel.html" class="topbar-brand"><div class="logo-sm">💪</div><span>GYMPRO</span></a>
+    <div class="topbar-right">
+      <span id="role-indicator" style="font-size:0.75rem;font-weight:600;padding:0.3rem 0.75rem;background:var(--bg-3);border:1px solid var(--border);border-radius:100px"></span>
+      <button class="theme-toggle-btn" title="Cambiar tema" style="background:var(--bg-2);border:1px solid var(--border-strong);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition)">☀️</button>
+      <div style="position:relative"><button class="notif-btn" id="notif-btn">🔔<span class="badge-count" id="notif-count" style="display:none">0</span></button><div class="notif-dropdown" id="notif-dropdown"><div class="notif-header"><h4>Notificaciones</h4></div><div id="notif-list"></div></div></div>
+      <div class="topbar-user"><div class="avatar" id="user-avatar">?</div><span id="user-name">Usuario</span></div>
+      <button class="btn btn-sm btn-secondary" id="btn-logout">Salir</button>
+    </div>
+  </div>
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left"><h2>PLANES</h2><p>Gestión de planes de membresía</p></div>
+      <div class="page-header-right">
+        <button class="btn btn-primary" onclick="openCreatePlan()">+ Nuevo Plan</button>
+      </div>
+    </div>
+    <div class="plan-cards-grid" id="plans-grid">
+      <div class="loading"><div class="spinner"></div> Cargando...</div>
+    </div>
+    <div class="card" style="margin-top:1.5rem">
+      <div class="card-header"><h3>📊 Estadísticas por plan</h3></div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table id="plans-stats-table">
+            <thead><tr><th>Plan</th><th>Precio</th><th>Duración</th><th>Miembros</th><th>Ingresos</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="plans-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Plan -->
+<div class="modal-overlay" id="modal-plan" style="display:none">
+  <div class="modal">
+    <div class="modal-header"><h3 id="modal-plan-title">Nuevo Plan</h3><button class="btn-close" onclick="Modal.close('modal-plan')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Nombre del plan *</label><input type="text" id="p-name" class="form-control" placeholder="Ej: Premium"></div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group"><label class="form-label">Precio (COP) *</label><input type="number" id="p-price" class="form-control" placeholder="80000"></div>
+          <div class="form-group"><label class="form-label">Duración (días) *</label><input type="number" id="p-duration" class="form-control" placeholder="30"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="p-desc" class="form-control" placeholder="Descripción breve del plan"></div>
+        <div class="form-group"><label class="form-label">Color de identificación</label><input type="color" id="p-color" class="form-control" value="#00d4ff" style="height:40px;cursor:pointer"></div>
+        <div class="form-group"><label class="form-label">Beneficios (uno por línea)</label><textarea id="p-features" class="form-control" rows="4" placeholder="Sala de pesas&#10;Clases grupales&#10;Acceso 24/7"></textarea></div>
+      </div>
+      <div id="plan-error" class="alert alert-danger hidden" style="margin-top:1rem"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="Modal.close('modal-plan')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePlan()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/layout.js"></script>
+<script>
+let currentPlanId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('sidebar-container').innerHTML = Layout.sidebar('modulo2.html');
+  document.getElementById('btn-logout-nav')?.addEventListener('click', () => { GymAPI.Auth.logout(); window.location.href = 'login.html'; });
+  loadPlans();
+});
+
+function loadPlans() {
+  const statsRes = GymAPI.Plans.getStats().data;
+  // Cards
+  document.getElementById('plans-grid').innerHTML = statsRes.map(p => `
+    <div class="plan-card ${!p.active ? 'opacity-50' : ''}" style="opacity:${p.active?1:0.5}">
+      <div class="plan-card-accent" style="background:${p.color||'var(--accent)'}"></div>
+      <div class="text-muted text-xs">${p.memberCount} miembros activos</div>
+      <div class="plan-card-name">${p.name}</div>
+      <div class="plan-card-price">${Format.currency(p.price)}<span>/mes</span></div>
+      <div class="plan-card-duration">⏱ ${p.duration} días de acceso</div>
+      <div class="plan-card-features">${(p.features||[]).map(f=>`<div class="plan-card-feature">${f}</div>`).join('')}</div>
+      <div class="plan-card-actions">
+        <button class="btn btn-sm btn-secondary" onclick="editPlan('${p.id}')">✏️ Editar</button>
+        <button class="btn btn-sm ${p.active?'btn-danger':'btn-success'}" onclick="togglePlan('${p.id}')">${p.active?'🔴 Desactivar':'🟢 Activar'}</button>
+      </div>
+    </div>
+  `).join('');
+
+  // Tabla estadísticas
+  document.getElementById('plans-tbody').innerHTML = statsRes.map(p => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:0.5rem"><div style="width:10px;height:10px;border-radius:50%;background:${p.color||'#888'}"></div>${p.name}</div></td>
+      <td class="text-green font-mono">${Format.currency(p.price)}</td>
+      <td>${p.duration} días</td>
+      <td><strong>${p.memberCount}</strong></td>
+      <td class="text-accent font-mono">${Format.currency(p.revenue)}</td>
+      <td>${p.active ? '<span class="badge badge-active">● Activo</span>' : '<span class="badge badge-expired">Inactivo</span>'}</td>
+      <td>
+        <div class="flex gap-1">
+          <button class="btn btn-sm btn-secondary" onclick="editPlan('${p.id}')">✏️</button>
+          <button class="btn btn-sm btn-danger" onclick="deletePlan('${p.id}')">🗑</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openCreatePlan() {
+  currentPlanId = null;
+  document.getElementById('modal-plan-title').textContent = 'Nuevo Plan';
+  ['p-name','p-price','p-duration','p-desc','p-features'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('p-color').value = '#00d4ff';
+  document.getElementById('plan-error').classList.add('hidden');
+  Modal.open('modal-plan');
+}
+
+function editPlan(id) {
+  const plan = GymAPI.Plans.getById(id).data;
+  if (!plan) return;
+  currentPlanId = id;
+  document.getElementById('modal-plan-title').textContent = 'Editar Plan';
+  document.getElementById('p-name').value = plan.name;
+  document.getElementById('p-price').value = plan.price;
+  document.getElementById('p-duration').value = plan.duration;
+  document.getElementById('p-desc').value = plan.description || '';
+  document.getElementById('p-color').value = plan.color || '#00d4ff';
+  document.getElementById('p-features').value = (plan.features||[]).join('\n');
+  document.getElementById('plan-error').classList.add('hidden');
+  Modal.open('modal-plan');
+}
+
+function savePlan() {
+  const data = {
+    name: document.getElementById('p-name').value.trim(),
+    price: Number(document.getElementById('p-price').value),
+    duration: Number(document.getElementById('p-duration').value),
+    description: document.getElementById('p-desc').value.trim(),
+    color: document.getElementById('p-color').value,
+    features: document.getElementById('p-features').value.split('\n').map(f=>f.trim()).filter(Boolean),
+  };
+  const errEl = document.getElementById('plan-error');
+  const res = currentPlanId ? GymAPI.Plans.update(currentPlanId, data) : GymAPI.Plans.create(data);
+  if (res.success) { Modal.close('modal-plan'); Toast.success(res.message); loadPlans(); }
+  else { errEl.textContent = res.message; errEl.classList.remove('hidden'); }
+}
+
+async function deletePlan(id) {
+  const plan = GymAPI.Plans.getById(id).data;
+  const ok = await confirmDialog(`¿Eliminar el plan <strong>${plan.name}</strong>?`);
+  if (!ok) return;
+  const res = GymAPI.Plans.delete(id);
+  if (res.success) { Toast.success(res.message); loadPlans(); }
+  else Toast.error(res.message);
+}
+
+function togglePlan(id) {
+  const res = GymAPI.Plans.toggle(id);
+  if (res.success) { Toast.info(res.message); loadPlans(); }
+}
+</script>
+</body>
+</html>

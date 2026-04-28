@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="refresh" content="0;url=login.html">
+  <title>GymPro</title>
+</head>
+<body>
+  <script>
+    if (JSON.parse(localStorage.getItem('gym_session'))) {
+      window.location.href = 'panel.html';
+    } else {
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>

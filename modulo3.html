@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymPro — Pagos</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app-layout">
+  <div class="topbar">
+    <a href="panel.html" class="topbar-brand"><div class="logo-sm">💪</div><span>GYMPRO</span></a>
+    <div class="topbar-right">
+      <span id="role-indicator" style="font-size:0.75rem;font-weight:600;padding:0.3rem 0.75rem;background:var(--bg-3);border:1px solid var(--border);border-radius:100px"></span>
+      <button class="theme-toggle-btn" title="Cambiar tema" style="background:var(--bg-2);border:1px solid var(--border-strong);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition)">☀️</button>
+      <div style="position:relative"><button class="notif-btn" id="notif-btn">🔔<span class="badge-count" id="notif-count" style="display:none">0</span></button><div class="notif-dropdown" id="notif-dropdown"><div class="notif-header"><h4>Notificaciones</h4></div><div id="notif-list"></div></div></div>
+      <div class="topbar-user"><div class="avatar" id="user-avatar">?</div><span id="user-name">Usuario</span></div>
+      <button class="btn btn-sm btn-secondary" id="btn-logout">Salir</button>
+    </div>
+  </div>
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left"><h2>PAGOS</h2><p>Registro y control de mensualidades</p></div>
+      <div class="page-header-right">
+        <button class="btn btn-primary" onclick="openPayModal()">+ Registrar pago</button>
+      </div>
+    </div>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1.5rem">
+      <div class="stat-card green"><div class="stat-label">Total recaudado</div><div class="stat-value" id="s-total" style="font-size:1.6rem">—</div></div>
+      <div class="stat-card accent"><div class="stat-label">Este mes</div><div class="stat-value" id="s-month" style="font-size:1.6rem">—</div></div>
+      <div class="stat-card yellow"><div class="stat-label">Hoy</div><div class="stat-value" id="s-today" style="font-size:1.6rem">—</div></div>
+      <div class="stat-card"><div class="stat-label">Pagos totales</div><div class="stat-value" id="s-count">—</div></div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filter-bar">
+      <select class="form-control" id="filter-member" style="width:200px"><option value="">Todos los miembros</option></select>
+      <select class="form-control" id="filter-method" style="width:150px">
+        <option value="">Todos los métodos</option>
+        <option value="efectivo">Efectivo</option>
+        <option value="tarjeta">Tarjeta</option>
+        <option value="transferencia">Transferencia</option>
+        <option value="nequi">Nequi</option>
+        <option value="daviplata">Daviplata</option>
+      </select>
+      <input type="date" class="form-control" id="filter-from" style="width:160px" title="Desde">
+      <input type="date" class="form-control" id="filter-to" style="width:160px" title="Hasta">
+      <button class="btn btn-secondary" onclick="loadPayments()">Filtrar</button>
+      <button class="btn btn-secondary" onclick="clearFilters()">Limpiar</button>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>#</th><th>Miembro</th><th>Plan</th><th>Monto</th><th>Método</th><th>Referencia</th><th>Fecha</th><th>Acción</th></tr></thead>
+            <tbody id="pay-tbody"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Pago -->
+<div class="modal-overlay" id="modal-pay" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header"><h3>Registrar Pago</h3><button class="btn-close" onclick="Modal.close('modal-pay')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid form-grid-2">
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Miembro *</label>
+          <select id="pay-member" class="form-control" onchange="onMemberSelect()"></select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1" id="member-info-box" style="display:none"></div>
+        <div class="form-group">
+          <label class="form-label">Plan *</label>
+          <select id="pay-plan" class="form-control" onchange="onPlanSelect()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Monto (COP) *</label>
+          <input type="number" id="pay-amount" class="form-control" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Método de pago *</label>
+          <select id="pay-method" class="form-control">
+            <option value="efectivo">💵 Efectivo</option>
+            <option value="tarjeta">💳 Tarjeta</option>
+            <option value="transferencia">🏦 Transferencia</option>
+            <option value="nequi">📱 Nequi</option>
+            <option value="daviplata">📱 Daviplata</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha del pago</label>
+          <input type="date" id="pay-date" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Referencia</label>
+          <input type="text" id="pay-ref" class="form-control" placeholder="Número de referencia">
+        </div>
+        <div class="form-group">
+          <label class="form-label">¿Renovar membresía?</label>
+          <select id="pay-renew" class="form-control">
+            <option value="1">Sí, renovar membresía</option>
+            <option value="0">No, solo registrar pago</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Notas</label>
+          <input type="text" id="pay-notes" class="form-control" placeholder="Observaciones del pago">
+        </div>
+      </div>
+      <div id="pay-error" class="alert alert-danger hidden" style="margin-top:1rem"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="Modal.close('modal-pay')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePay()">💾 Registrar pago</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Modal Comprobante -->
+<div class="modal-overlay" id="modal-receipt" style="display:none">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><h3>🧾 Comprobante de Pago</h3><button class="btn-close" onclick="Modal.close('modal-receipt')">✕</button></div>
+    <div class="modal-body" id="receipt-content" style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--text-1)"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="Modal.close('modal-receipt')">Cerrar</button>
+      <button class="btn btn-primary" onclick="printReceipt()">🖨️ Imprimir</button>
+    </div>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/layout.js"></script>
+<script>
+let allMembers = [], allPlans = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('sidebar-container').innerHTML = Layout.sidebar('modulo3.html');
+  document.getElementById('btn-logout-nav')?.addEventListener('click', () => { GymAPI.Auth.logout(); window.location.href = 'login.html'; });
+  allMembers = GymAPI.Members.getAll().data;
+  allPlans = GymAPI.Plans.getAll().data;
+
+  // Poblar selectores
+  const memberSel = document.getElementById('filter-member');
+  const payMember = document.getElementById('pay-member');
+  allMembers.forEach(m => {
+    const opt = `<option value="${m.id}">${m.name} — ${m.document}</option>`;
+    memberSel.innerHTML += opt;
+    payMember.innerHTML += opt;
+  });
+
+  document.getElementById('pay-date').value = new Date().toISOString().split('T')[0];
+  loadPayments();
+  loadStats();
+});
+
+function loadStats() {
+  const s = GymAPI.Payments.getStats().data;
+  document.getElementById('s-total').textContent = Format.currency(s.total);
+  document.getElementById('s-month').textContent = Format.currency(s.thisMonth);
+  document.getElementById('s-today').textContent = Format.currency(s.today);
+  document.getElementById('s-count').textContent = s.count;
+}
+
+function loadPayments() {
+  const filters = {
+    memberId: document.getElementById('filter-member').value,
+    method: document.getElementById('filter-method').value,
+    dateFrom: document.getElementById('filter-from').value,
+    dateTo: document.getElementById('filter-to').value,
+  };
+  const payments = GymAPI.Payments.getAll(filters).data;
+  const tbody = document.getElementById('pay-tbody');
+  if (!payments.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state" style="padding:2rem"><div class="empty-icon">💳</div><h4>No hay pagos</h4><button class="btn btn-primary" onclick="openPayModal()">+ Registrar pago</button></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = payments.map((p, i) => {
+    const m = allMembers.find(x => x.id === p.memberId);
+    const plan = allPlans.find(x => x.id === p.planId);
+    return `<tr>
+      <td class="text-muted font-mono text-xs">${i+1}</td>
+      <td><div class="member-info"><div class="member-avatar">${Format.initials(m?.name||'?')}</div><div><div class="member-name">${m?.name||'—'}</div></div></div></td>
+      <td>${plan?`<span class="badge badge-info">${plan.name}</span>`:'—'}</td>
+      <td class="text-green font-mono fw-bold">${Format.currency(p.amount)}</td>
+      <td><span class="badge badge-info">${p.method}</span></td>
+      <td class="text-muted font-mono text-xs">${p.reference||'—'}</td>
+      <td>${Format.date(p.date)}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deletePay('${p.id}')">🗑</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function clearFilters() {
+  ['filter-member','filter-method','filter-from','filter-to'].forEach(id => document.getElementById(id).value = '');
+  loadPayments();
+}
+
+function openPayModal() {
+  document.getElementById('pay-member').value = '';
+  document.getElementById('pay-plan').innerHTML = '<option value="">— Selecciona primero un miembro —</option>';
+  document.getElementById('pay-amount').value = '';
+  document.getElementById('pay-notes').value = '';
+  document.getElementById('pay-ref').value = '';
+  document.getElementById('pay-error').classList.add('hidden');
+  document.getElementById('member-info-box').innerHTML = '';
+  Modal.open('modal-pay');
+}
+
+function onMemberSelect() {
+  const memberId = document.getElementById('pay-member').value;
+  const member = allMembers.find(m => m.id === memberId);
+  const planSel = document.getElementById('pay-plan');
+  const infoBox = document.getElementById('member-info-box');
+  planSel.innerHTML = '';
+  if (!member) { infoBox.innerHTML = ''; return; }
+
+  infoBox.innerHTML = `<div class="alert ${member.status==='expired'?'alert-danger':member.status==='pending'?'alert-warning':'alert-info'}">${member.status==='expired'?'⚠️ Membresía VENCIDA':member.status==='pending'?'⏱ Membresía próxima a vencer':'✅ Membresía activa'} — Vence: ${Format.date(member.endDate)}</div>`;
+
+  allPlans.forEach(p => {
+    planSel.innerHTML += `<option value="${p.id}" ${p.id===member.planId?'selected':''}>${p.name} — ${Format.currency(p.price)}</option>`;
+  });
+  onPlanSelect();
+}
+
+function onPlanSelect() {
+  const planId = document.getElementById('pay-plan').value;
+  const plan = allPlans.find(p => p.id === planId);
+  if (plan) document.getElementById('pay-amount').value = plan.price;
+}
+
+function savePay() {
+  const data = {
+    memberId: document.getElementById('pay-member').value,
+    planId: document.getElementById('pay-plan').value,
+    amount: Number(document.getElementById('pay-amount').value),
+    method: document.getElementById('pay-method').value,
+    date: document.getElementById('pay-date').value,
+    reference: document.getElementById('pay-ref').value.trim(),
+    notes: document.getElementById('pay-notes').value.trim(),
+    renewPlan: document.getElementById('pay-renew').value === '1',
+  };
+  const errEl = document.getElementById('pay-error');
+  const res = GymAPI.Payments.create(data);
+  if (res.success) { Modal.close('modal-pay'); loadPayments(); loadStats(); showReceipt({...data, id: res.data?.id || '', reference: data.reference || 'REF-'+Date.now()}); }
+  else { errEl.textContent = res.message; errEl.classList.remove('hidden'); }
+}
+
+async function deletePay(id) {
+  const ok = await confirmDialog('¿Eliminar este registro de pago?');
+  if (!ok) return;
+  const res = GymAPI.Payments.delete(id);
+  if (res.success) { Toast.success('Pago eliminado'); loadPayments(); loadStats(); }
+  else Toast.error(res.message);
+}
+
+function showReceipt(payment) {
+  const settings = GymAPI.Settings.get().data;
+  const member   = allMembers.find(m => m.id === payment.memberId);
+  const plan     = allPlans.find(p => p.id === payment.planId);
+  const now      = new Date();
+  document.getElementById('receipt-content').innerHTML = `
+    <div style="text-align:center;margin-bottom:1rem;padding-bottom:1rem;border-bottom:2px dashed var(--border-strong)">
+      <div style="font-size:1.5rem;margin-bottom:0.25rem">💪</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:0.1em">${settings.gymName || 'GYMPRO'}</div>
+      ${settings.gymAddress ? `<div style="font-size:0.75rem;color:var(--text-3)">${settings.gymAddress}</div>` : ''}
+      ${settings.gymPhone   ? `<div style="font-size:0.75rem;color:var(--text-3)">Tel: ${settings.gymPhone}</div>` : ''}
+      ${settings.gymNit     ? `<div style="font-size:0.75rem;color:var(--text-3)">NIT: ${settings.gymNit}</div>` : ''}
+      <div style="margin-top:0.5rem;font-size:0.72rem;color:var(--text-3)">COMPROBANTE DE PAGO</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;margin-bottom:1rem">
+      <div style="color:var(--text-3);font-size:0.72rem">RECIBO #</div><div>${payment.reference || payment.id.slice(-8).toUpperCase()}</div>
+      <div style="color:var(--text-3);font-size:0.72rem">FECHA</div><div>${payment.date}</div>
+      <div style="color:var(--text-3);font-size:0.72rem">HORA</div><div>${now.toLocaleTimeString('es-CO')}</div>
+      <div style="color:var(--text-3);font-size:0.72rem">MIEMBRO</div><div>${member?.name || '—'}</div>
+      <div style="color:var(--text-3);font-size:0.72rem">DOCUMENTO</div><div>${member?.document || '—'}</div>
+      <div style="color:var(--text-3);font-size:0.72rem">PLAN</div><div>${plan?.name || '—'}</div>
+      <div style="color:var(--text-3);font-size:0.72rem">VIGENCIA</div><div>${plan?.duration || '—'} días</div>
+      <div style="color:var(--text-3);font-size:0.72rem">MÉTODO</div><div style="text-transform:capitalize">${payment.method}</div>
+      ${payment.notes ? `<div style="color:var(--text-3);font-size:0.72rem">NOTAS</div><div>${payment.notes}</div>` : ''}
+    </div>
+    <div style="border-top:2px dashed var(--border-strong);padding-top:1rem;display:flex;justify-content:space-between;align-items:center">
+      <div style="font-size:0.8rem;color:var(--text-3)">TOTAL PAGADO</div>
+      <div style="font-size:1.8rem;font-family:'Bebas Neue',sans-serif;color:var(--green)">${Format.currency(payment.amount)}</div>
+    </div>
+    <div style="text-align:center;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);font-size:0.72rem;color:var(--text-3)">
+      ¡Gracias por tu pago! 💪 Sigue entrenando.
+    </div>`;
+  Modal.open('modal-receipt');
+}
+
+function printReceipt() {
+  const content  = document.getElementById('receipt-content').innerHTML;
+  const settings = GymAPI.Settings.get().data;
+  const win = window.open('','_blank','width=400,height=600');
+  win.document.write(`<!DOCTYPE html><html><head><title>Comprobante — ${settings.gymName||'GymPro'}</title>
+    <style>body{font-family:monospace;font-size:12px;padding:20px;max-width:320px;margin:0 auto}
+    @media print{@page{size:80mm auto;margin:0}body{padding:5px}}</style></head>
+    <body>${content}</body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(()=>{ win.print(); win.close(); }, 400);
+}
+
+</script>
+</body>
+</html>

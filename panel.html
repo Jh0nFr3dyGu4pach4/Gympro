@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymPro — Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app-layout">
+  <div class="topbar">
+    <a href="panel.html" class="topbar-brand"><div class="logo-sm">💪</div><span>GYMPRO</span></a>
+    <div class="topbar-right">
+      <span id="role-indicator" style="font-size:0.75rem;font-weight:600;padding:0.3rem 0.75rem;background:var(--bg-3);border:1px solid var(--border);border-radius:100px"></span>
+      <button class="theme-toggle-btn" style="background:var(--bg-2);border:1px solid var(--border-strong);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition)">☀️</button>
+      <div style="position:relative">
+        <button class="notif-btn" id="notif-btn">🔔<span class="badge-count" id="notif-count" style="display:none">0</span></button>
+        <div class="notif-dropdown" id="notif-dropdown">
+          <div class="notif-header"><h4>Notificaciones</h4><button class="btn btn-sm btn-secondary" onclick="GymAPI.Notifications.markAllRead();document.querySelectorAll('.notif-item').forEach(n=>n.classList.remove('unread'));updateNotifBadge();">Todo leído</button></div>
+          <div id="notif-list"></div>
+        </div>
+      </div>
+      <div class="topbar-user"><div class="avatar" id="user-avatar">?</div><span id="user-name">Usuario</span></div>
+      <button class="btn btn-sm btn-secondary" id="btn-logout">Salir</button>
+    </div>
+  </div>
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left"><h2>DASHBOARD</h2><p id="greeting">Bienvenido</p></div>
+      <div class="page-header-right"><span class="text-muted text-sm" id="current-date"></span></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card accent"><div class="stat-icon">👥</div><div class="stat-label">Total Miembros</div><div class="stat-value" id="st-total">—</div><div class="stat-sub">registrados</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-label">Activos</div><div class="stat-value" id="st-active">—</div><div class="stat-sub">membresías vigentes</div></div>
+      <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-label">Vencidos</div><div class="stat-value" id="st-expired">—</div><div class="stat-sub">requieren renovación</div></div>
+      <div class="stat-card yellow"><div class="stat-icon">💰</div><div class="stat-label">Ingresos mes</div><div class="stat-value" id="st-revenue" style="font-size:1.8rem">—</div><div class="stat-sub" id="st-pays-count"></div></div>
+    </div>
+
+    <!-- Acciones rápidas -->
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-header"><h3>⚡ Acciones Rápidas</h3></div>
+      <div class="card-body" style="display:flex;gap:0.75rem;flex-wrap:wrap;padding:1rem">
+        <a href="modulo1.html" class="btn btn-primary">👥 Nuevo miembro</a>
+        <a href="modulo3.html" class="btn btn-success">💳 Registrar pago</a>
+        <a href="modulo4.html" class="btn btn-secondary">📅 Registrar asistencia</a>
+        <a href="modulo1.html?filter=expired" class="btn btn-danger">⚠️ Ver vencidos</a>
+        <a href="modulo7.html" class="btn btn-secondary">🗓️ Ver clases hoy</a>
+        <a href="modulo5.html" class="btn btn-secondary">📈 Reportes</a>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
+      <!-- Gráfico ingresos -->
+      <div class="card">
+        <div class="card-header"><h3>📈 Ingresos Últimos 6 Meses</h3></div>
+        <div class="card-body"><div class="chart-bar-container" id="revenue-chart"><div class="loading"><div class="spinner"></div></div></div></div>
+      </div>
+      <!-- Cumpleaños del mes -->
+      <div class="card">
+        <div class="card-header"><h3>🎂 Cumpleaños del Mes</h3><span class="badge badge-info" id="bday-count">0</span></div>
+        <div class="card-body" style="padding:0;max-height:240px;overflow-y:auto" id="birthdays-panel">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
+      <!-- Alertas -->
+      <div class="card">
+        <div class="card-header"><h3>🔔 Alertas de Membresía</h3><a href="modulo1.html?filter=pending" class="btn btn-sm btn-secondary">Ver todos</a></div>
+        <div class="card-body" id="alerts-panel"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <!-- Asistencia hoy -->
+      <div class="card">
+        <div class="card-header"><h3>📅 Asistencia Hoy</h3><span class="badge badge-active" id="att-today-count">0</span></div>
+        <div class="card-body" style="padding:0;max-height:240px;overflow-y:auto" id="att-today-panel">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+      <!-- Últimos pagos -->
+      <div class="card">
+        <div class="card-header"><h3>💳 Últimos Pagos</h3><a href="modulo3.html" class="btn btn-sm btn-secondary">Ver todos</a></div>
+        <div class="card-body" style="padding:0" id="last-payments"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <!-- Distribución planes -->
+      <div class="card">
+        <div class="card-header"><h3>📋 Distribución por Plan</h3></div>
+        <div class="card-body" id="plan-dist"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="toast-container"></div>
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/layout.js"></script>
+<script>
+document.getElementById('sidebar-container').innerHTML = Layout.sidebar('panel.html');
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('current-date').textContent = new Date().toLocaleDateString('es-CO',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const s = GymAPI.Auth.getSession();
+  if(s){ const h=new Date().getHours(); document.getElementById('greeting').textContent=`${h<12?'Buenos días':h<18?'Buenas tardes':'Buenas noches'}, ${s.name}`; }
+  loadDashboard();
+});
+
+function loadDashboard(){
+  const dash = GymAPI.Reports.dashboard().data;
+  const ms=dash.memberStats, ps=dash.paymentStats;
+  document.getElementById('st-total').textContent=ms.total;
+  document.getElementById('st-active').textContent=ms.active;
+  document.getElementById('st-expired').textContent=ms.expired;
+  document.getElementById('st-revenue').textContent=Format.currency(ps.thisMonth);
+  document.getElementById('st-pays-count').textContent=`${ps.thisMonthCount} pagos este mes`;
+
+  // Gráfico
+  const rev=dash.revenue, max=Math.max(...rev.map(r=>r.total),1);
+  document.getElementById('revenue-chart').innerHTML=rev.map(r=>`
+    <div class="chart-bar-wrap">
+      <div style="font-size:0.6rem;color:var(--accent);font-family:'JetBrains Mono',monospace">${r.total>0?Format.currency(r.total).replace('$',''):''}</div>
+      <div class="chart-bar" style="height:${Math.max((r.total/max)*100,4)}%;background:${r.total>0?'var(--accent)':'var(--bg-4)'}"></div>
+      <div class="chart-bar-label">${r.label}</div>
+    </div>`).join('');
+
+  // Cumpleaños
+  const bdays=dash.birthdays||[];
+  document.getElementById('bday-count').textContent=bdays.length;
+  document.getElementById('birthdays-panel').innerHTML = bdays.length
+    ? bdays.map(m=>`<div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;border-bottom:1px solid var(--border)">
+        <div style="font-size:1.5rem">${m.isToday?'🎉':'🎂'}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:0.88rem">${m.name}</div><div class="text-muted text-xs">${m.isToday?'¡Hoy es su cumpleaños!':'Día '+m.birthdayDay}</div></div>
+        ${m.isToday?'<span class="badge badge-active">¡HOY!</span>':''}
+      </div>`).join('')
+    : '<div class="empty-state" style="padding:2rem"><p>Sin cumpleaños este mes</p></div>';
+
+  // Alertas
+  const expiring=GymAPI.Notifications.checkExpiring().data, expired=GymAPI.Reports.expiredMembers().data;
+  const ap=document.getElementById('alerts-panel');
+  if(!expiring.length&&!expired.length){
+    ap.innerHTML='<div class="empty-state" style="padding:1.5rem"><div class="empty-icon">✅</div><p>Sin alertas pendientes</p></div>';
+  } else {
+    let html='';
+    expiring.forEach(e=>html+=`<div class="alert alert-warning" style="margin-bottom:0.5rem">⏱ <strong>${e.memberName}</strong> — vence en ${e.daysLeft} día(s)</div>`);
+    expired.slice(0,3).forEach(e=>html+=`<div class="alert alert-danger" style="margin-bottom:0.5rem">✕ <strong>${e.name}</strong> — vencida ${Format.date(e.endDate)}</div>`);
+    if(expired.length>3) html+=`<p class="text-muted text-sm">+${expired.length-3} más vencidos</p>`;
+    ap.innerHTML=html;
+  }
+
+  // Asistencia hoy
+  const attStats=dash.attendanceStats;
+  document.getElementById('att-today-count').textContent=attStats.today+' entradas';
+  const todayAtt=GymAPI.Members.getAttendance(null,50).data.filter(a=>a.date.startsWith(new Date().toISOString().split('T')[0]));
+  document.getElementById('att-today-panel').innerHTML=todayAtt.length
+    ? todayAtt.slice(0,8).map(a=>`<div style="display:flex;align-items:center;gap:0.75rem;padding:0.6rem 1rem;border-bottom:1px solid var(--border);font-size:0.85rem">
+        <div class="member-avatar" style="width:30px;height:30px;font-size:0.75rem">${Format.initials(a.memberName)}</div>
+        <span style="flex:1">${a.memberName}</span>
+        <span class="text-muted">${new Date(a.date).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}</span>
+      </div>`).join('')
+    : '<div class="empty-state" style="padding:2rem"><p>Sin entradas hoy</p></div>';
+
+  // Últimos pagos
+  const members=GymAPI.Members.getAll().data;
+  document.getElementById('last-payments').innerHTML=(ps.lastPayments||[]).length
+    ? `<table><thead><tr><th>Miembro</th><th>Monto</th><th>Método</th><th>Fecha</th></tr></thead><tbody>
+        ${(ps.lastPayments||[]).map(p=>{const m=members.find(x=>x.id===p.memberId);
+          return `<tr><td>${m?m.name:'—'}</td><td class="text-green font-mono">${Format.currency(p.amount)}</td><td><span class="badge badge-info">${p.method}</span></td><td class="text-muted">${Format.date(p.date)}</td></tr>`;
+        }).join('')}</tbody></table>`
+    : '<div class="empty-state" style="padding:2rem"><p>Sin pagos</p></div>';
+
+  // Distribución planes
+  const planStats=dash.planStats, total=ms.total||1;
+  document.getElementById('plan-dist').innerHTML=planStats.map(p=>`
+    <div style="margin-bottom:0.875rem">
+      <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem">
+        <span style="font-size:0.85rem;font-weight:600">${p.name}</span>
+        <span class="text-muted text-sm">${p.memberCount} miembros</span>
+      </div>
+      <div style="background:var(--bg-4);border-radius:100px;height:8px;overflow:hidden">
+        <div style="background:${p.color||'var(--accent)'};height:100%;width:${Math.round((p.memberCount/total)*100)}%;border-radius:100px"></div>
+      </div>
+      <div class="text-muted text-xs" style="margin-top:0.2rem">${Format.currency(p.price)}/mes • ${Format.currency(p.revenue)}</div>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>

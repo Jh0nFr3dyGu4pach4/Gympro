@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymPro — Asistencia</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app-layout">
+  <div class="topbar">
+    <a href="panel.html" class="topbar-brand"><div class="logo-sm">💪</div><span>GYMPRO</span></a>
+    <div class="topbar-right">
+      <span id="role-indicator" style="font-size:0.75rem;font-weight:600;padding:0.3rem 0.75rem;background:var(--bg-3);border:1px solid var(--border);border-radius:100px"></span>
+      <button class="theme-toggle-btn" title="Cambiar tema" style="background:var(--bg-2);border:1px solid var(--border-strong);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition)">☀️</button>
+      <div style="position:relative"><button class="notif-btn" id="notif-btn">🔔<span class="badge-count" id="notif-count" style="display:none">0</span></button><div class="notif-dropdown" id="notif-dropdown"><div class="notif-header"><h4>Notificaciones</h4></div><div id="notif-list"></div></div></div>
+      <div class="topbar-user"><div class="avatar" id="user-avatar">?</div><span id="user-name">Usuario</span></div>
+      <button class="btn btn-sm btn-secondary" id="btn-logout">Salir</button>
+    </div>
+  </div>
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left"><h2>ASISTENCIA</h2><p>Control de entrada de miembros al gimnasio</p></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:360px 1fr;gap:1.25rem">
+      <!-- Panel izquierdo: registrar asistencia -->
+      <div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-header"><h3>📲 Registrar entrada</h3></div>
+          <div class="card-body">
+            <div class="form-group" style="margin-bottom:1rem">
+              <label class="form-label">Buscar miembro</label>
+              <input type="text" id="attend-search" class="form-control" placeholder="Nombre o documento...">
+            </div>
+            <div id="attend-results" style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:0.5rem"></div>
+          </div>
+        </div>
+
+        <!-- Resultado del check-in -->
+        <div id="checkin-result" class="hidden"></div>
+      </div>
+
+      <!-- Panel derecho: historial -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📋 Historial del día</h3>
+          <span id="today-count" class="badge badge-info">0 entradas hoy</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Miembro</th><th>Hora de entrada</th><th>Estado membresía</th></tr></thead>
+              <tbody id="attend-tbody"><tr><td colspan="3"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-container"></div>
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/layout.js"></script>
+<script>
+let allMembers = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('sidebar-container').innerHTML = Layout.sidebar('modulo4.html');
+  document.getElementById('btn-logout-nav')?.addEventListener('click', () => { GymAPI.Auth.logout(); window.location.href = 'login.html'; });
+  allMembers = GymAPI.Members.getAll().data;
+  loadAttendance();
+
+  let timeout;
+  document.getElementById('attend-search').addEventListener('input', (e) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => searchMembers(e.target.value), 200);
+  });
+});
+
+function searchMembers(query) {
+  const results = document.getElementById('attend-results');
+  if (!query.trim()) { results.innerHTML = ''; return; }
+  const found = allMembers.filter(m =>
+    m.name.toLowerCase().includes(query.toLowerCase()) || m.document.includes(query)
+  ).slice(0, 6);
+  if (!found.length) { results.innerHTML = '<p class="text-muted text-sm">Sin resultados</p>'; return; }
+  results.innerHTML = found.map(m => `
+    <div onclick="registerAttendance('${m.id}')" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:var(--bg-3);border-radius:var(--radius);cursor:pointer;border:1px solid var(--border);transition:var(--transition)" onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor='var(--border)'">
+      <div class="member-avatar">${Format.initials(m.name)}</div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:0.9rem">${m.name}</div>
+        <div class="text-muted text-xs">${m.document}</div>
+      </div>
+      ${Format.statusBadge(m.status)}
+    </div>
+  `).join('');
+}
+
+function registerAttendance(memberId) {
+  const res = GymAPI.Members.registerAttendance(memberId);
+  const resultBox = document.getElementById('checkin-result');
+  const member = allMembers.find(m => m.id === memberId);
+  resultBox.classList.remove('hidden');
+  if (res.success) {
+    resultBox.innerHTML = `<div class="alert alert-success" style="margin-bottom:0.5rem">✅ <strong>${member.name}</strong> — Entrada registrada<br><span class="text-xs">${new Date().toLocaleTimeString('es-CO')}</span></div>`;
+    Toast.success(`✅ Bienvenido, ${member.name}!`);
+  } else {
+    resultBox.innerHTML = `<div class="alert alert-danger" style="margin-bottom:0.5rem">❌ <strong>${member.name}</strong> — ${res.message}</div>`;
+    Toast.error(res.message);
+  }
+  document.getElementById('attend-search').value = '';
+  document.getElementById('attend-results').innerHTML = '';
+  setTimeout(() => { resultBox.classList.add('hidden'); resultBox.innerHTML = ''; }, 4000);
+  loadAttendance();
+}
+
+function loadAttendance() {
+  const attendance = GymAPI.Members.getAttendance(null, 100).data;
+  const today = new Date().toISOString().split('T')[0];
+  const todayEntries = attendance.filter(a => a.date.startsWith(today));
+  document.getElementById('today-count').textContent = `${todayEntries.length} entradas hoy`;
+
+  const tbody = document.getElementById('attend-tbody');
+  if (!todayEntries.length) {
+    tbody.innerHTML = `<tr><td colspan="3"><div class="empty-state" style="padding:2rem"><div class="empty-icon">📅</div><h4>Sin entradas hoy</h4><p>Busca un miembro para registrar su asistencia</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = todayEntries.map(a => {
+    const member = allMembers.find(m => m.id === a.memberId);
+    return `<tr>
+      <td><div class="member-info"><div class="member-avatar">${Format.initials(a.memberName)}</div><div><div class="member-name">${a.memberName}</div></div></div></td>
+      <td class="font-mono">${new Date(a.date).toLocaleTimeString('es-CO')}</td>
+      <td>${member ? Format.statusBadge(member.status) : '—'}</td>
+    </tr>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
